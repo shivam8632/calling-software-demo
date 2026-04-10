@@ -1,22 +1,33 @@
-'use client';
+"use client";
 
-import { create } from 'zustand';
-import { CallLog, LiveCall } from '@/lib/types';
-import { db } from '@/lib/storage';
-import { uid } from '@/lib/utils';
+import { create } from "zustand";
+import { CallLog, LiveCall } from "@/lib/types";
+import { db } from "@/lib/storage";
+import { uid } from "@/lib/utils";
 
 interface CallsStore {
   logs: CallLog[];
   liveCall: LiveCall | null;
   incomingQueue: LiveCall[];
   load: (tenantId: string) => void;
-  startOutgoing: (payload: { tenantId: string; agentId: string; phone: string; contactName?: string; contactId?: string }) => void;
+  startOutgoing: (payload: {
+    tenantId: string;
+    agentId: string;
+    phone: string;
+    contactName?: string;
+    contactId?: string;
+  }) => void;
   acceptIncoming: () => void;
   rejectIncoming: () => void;
   endCall: (notes?: string) => void;
   toggleMute: () => void;
   toggleHold: () => void;
-  simulateIncoming: (payload: { tenantId: string; agentId: string; phone: string; contactName?: string }) => void;
+  simulateIncoming: (payload: {
+    tenantId: string;
+    agentId: string;
+    phone: string;
+    contactName?: string;
+  }) => void;
 }
 
 export const useCallsStore = create<CallsStore>((set, get) => ({
@@ -25,17 +36,22 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
   incomingQueue: [],
   load: (tenantId) => {
     db.bootstrap();
-    set({ logs: db.calls.all().filter((item) => item.tenantId === tenantId).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)) });
+    set({
+      logs: db.calls
+        .all()
+        .filter((item) => item.tenantId === tenantId)
+        .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+    });
   },
   startOutgoing: ({ tenantId, agentId, phone, contactName, contactId }) => {
-    const callId = uid('call');
+    const callId = uid("call");
     set({
       liveCall: {
         id: callId,
-        status: 'ringing',
+        status: "ringing",
         phone,
         contactName,
-        direction: 'OUTBOUND',
+        direction: "OUTBOUND",
         muted: false,
         hold: false,
       },
@@ -43,11 +59,18 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
 
     setTimeout(() => {
       const current = get().liveCall;
-      if (!current || current.id !== callId || current.direction !== 'OUTBOUND') return;
+      if (!current || current.id !== callId || current.direction !== "OUTBOUND")
+        return;
       const startedAt = Date.now();
-      const calls = db.calls.all().map((item) => (item.id === current.id ? { ...item, status: 'in-progress' as const } : item));
+      const calls = db.calls
+        .all()
+        .map((item) =>
+          item.id === current.id
+            ? { ...item, status: "in-progress" as const }
+            : item,
+        );
       db.calls.save(calls);
-      set({ liveCall: { ...current, status: 'in-progress', startedAt } });
+      set({ liveCall: { ...current, status: "in-progress", startedAt } });
     }, 1800);
 
     const calls = db.calls.all();
@@ -56,10 +79,10 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
       tenantId,
       agentId,
       contactId,
-      from: 'Browser Agent',
+      from: "Browser Agent",
       to: phone,
-      direction: 'OUTBOUND',
-      status: 'ringing',
+      direction: "OUTBOUND",
+      status: "ringing",
       duration: 0,
       createdAt: new Date().toISOString(),
     });
@@ -69,11 +92,17 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
   acceptIncoming: () => {
     const incoming = get().incomingQueue[0];
     if (!incoming) return;
-    const calls = db.calls.all().map((item) => (item.id === incoming.id ? { ...item, status: 'in-progress' as const } : item));
+    const calls = db.calls
+      .all()
+      .map((item) =>
+        item.id === incoming.id
+          ? { ...item, status: "in-progress" as const }
+          : item,
+      );
     db.calls.save(calls);
     set({
       incomingQueue: get().incomingQueue.slice(1),
-      liveCall: { ...incoming, status: 'in-progress', startedAt: Date.now() },
+      liveCall: { ...incoming, status: "in-progress", startedAt: Date.now() },
     });
   },
   rejectIncoming: () => {
@@ -82,7 +111,7 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
     const calls = db.calls.all();
     const existing = calls.find((item) => item.id === incoming.id);
     if (existing) {
-      existing.status = 'missed';
+      existing.status = "missed";
       db.calls.save(calls);
     }
     set({ incomingQueue: get().incomingQueue.slice(1) });
@@ -90,20 +119,26 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
   endCall: (notes) => {
     const call = get().liveCall;
     if (!call) return;
-    const duration = call.startedAt ? Math.max(0, Math.floor((Date.now() - call.startedAt) / 1000)) : 0;
+    const duration = call.startedAt
+      ? Math.max(0, Math.floor((Date.now() - call.startedAt) / 1000))
+      : 0;
     const calls = db.calls.all().map((item) =>
-      item.id === call.id || (item.to === call.phone && item.status === 'ringing' && item.direction === call.direction)
+      item.id === call.id ||
+      (item.to === call.phone &&
+        item.status === "ringing" &&
+        item.direction === call.direction)
         ? {
             ...item,
-            status: 'ended',
+            status: "ended" as const,
             duration,
             notes: notes || item.notes,
-            recordingUrl: '/sample-recording.wav',
+            recordingUrl: "/sample-recording.wav",
           }
-        : item
+        : item,
     );
     db.calls.save(calls);
-    const tenantId = calls.find((item) => item.id === call.id)?.tenantId || calls[0]?.tenantId;
+    const tenantId =
+      calls.find((item) => item.id === call.id)?.tenantId || calls[0]?.tenantId;
     set({ liveCall: null });
     if (tenantId) get().load(tenantId);
   },
@@ -119,11 +154,11 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
   },
   simulateIncoming: ({ tenantId, agentId, phone, contactName }) => {
     const liveCall: LiveCall = {
-      id: uid('call'),
-      status: 'ringing',
+      id: uid("call"),
+      status: "ringing",
       phone,
       contactName,
-      direction: 'INBOUND',
+      direction: "INBOUND",
       muted: false,
       hold: false,
     };
@@ -133,9 +168,9 @@ export const useCallsStore = create<CallsStore>((set, get) => ({
       tenantId,
       agentId,
       from: phone,
-      to: 'Browser Agent',
-      direction: 'INBOUND',
-      status: 'ringing',
+      to: "Browser Agent",
+      direction: "INBOUND",
+      status: "ringing",
       duration: 0,
       createdAt: new Date().toISOString(),
     });
