@@ -1,0 +1,98 @@
+import { CallLog, Contact, User } from './types';
+
+export const seedUsers: User[] = [
+  {
+    id: 'u_admin_1',
+    name: 'Sarah Johnson',
+    email: 'admin@pulsedesk.com',
+    password: 'admin123',
+    role: 'ADMIN',
+    tenantId: 'tenant_demo',
+  },
+  {
+    id: 'u_agent_1',
+    name: 'Alex Carter',
+    email: 'agent@pulsedesk.com',
+    password: 'agent123',
+    role: 'AGENT',
+    tenantId: 'tenant_demo',
+  },
+];
+
+export const seedContacts: Contact[] = [
+  {
+    id: 'c_1',
+    name: 'Emma Thompson',
+    company: 'Northgate Labs',
+    phone: '+1 415 555 0180',
+    email: 'emma@northgatelabs.com',
+    tags: ['VIP', 'Inbound'],
+    tenantId: 'tenant_demo',
+    ownerId: 'u_agent_1',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'c_2',
+    name: 'David Miller',
+    company: 'Vertex Digital',
+    phone: '+44 20 7946 0112',
+    email: 'david@vertexdigital.co.uk',
+    tags: ['Warm Lead'],
+    tenantId: 'tenant_demo',
+    ownerId: 'u_admin_1',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'c_3',
+    name: 'Sophia Chen',
+    company: 'BluePeak Realty',
+    phone: '+971 50 748 0180',
+    email: 'sophia@bluepeak.ae',
+    tags: ['Follow-up'],
+    tenantId: 'tenant_demo',
+    ownerId: 'u_agent_1',
+    createdAt: new Date().toISOString(),
+  },
+];
+
+export const seedCallLogs: CallLog[] = [
+  {
+    id: 'call_1',
+    tenantId: 'tenant_demo',
+    agentId: 'u_agent_1',
+    contactId: 'c_1',
+    from: '+1 415 555 0100',
+    to: '+1 415 555 0180',
+    direction: 'OUTBOUND',
+    status: 'ended',
+    duration: 184,
+    createdAt: new Date(Date.now() - 1000 * 60 * 40).toISOString(),
+    notes: 'Interested in enterprise package. Wants callback tomorrow.',
+    recordingUrl: '/sample-recording.wav',
+  },
+  {
+    id: 'call_2',
+    tenantId: 'tenant_demo',
+    agentId: 'u_agent_1',
+    contactId: 'c_3',
+    from: '+971 4 555 0199',
+    to: '+971 50 748 0180',
+    direction: 'INBOUND',
+    status: 'ended',
+    duration: 96,
+    createdAt: new Date(Date.now() - 1000 * 60 * 140).toISOString(),
+    notes: 'Asked for pricing sheet and payment milestones.',
+    recordingUrl: '/sample-recording.wav',
+  },
+  {
+    id: 'call_3',
+    tenantId: 'tenant_demo',
+    agentId: 'u_admin_1',
+    from: '+1 212 555 0101',
+    to: '+44 20 7946 0112',
+    direction: 'OUTBOUND',
+    status: 'missed',
+    duration: 0,
+    createdAt: new Date(Date.now() - 1000 * 60 * 280).toISOString(),
+  },
+];
